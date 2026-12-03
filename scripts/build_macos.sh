@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Melophile.app and a disk image for macOS 14 or later.
+# Builds Melophile.app for macOS 14 or later, and a disk image when asked for one.
 #
 # The app carries its own Python, every library, ffmpeg (inside imageio-ffmpeg) and Chromaprint's fpcalc,
 # so it needs nothing installed. Building needs internet once; uv is fetched with Astral's installer if
@@ -7,8 +7,11 @@
 #
 #   scripts/build_macos.sh                       for this Mac's kind (Apple silicon or Intel)
 #   MELOPHILE_ARCH=x86_64 scripts/build_macos.sh  an Intel build on an Apple silicon Mac (needs Rosetta)
+#   MELOPHILE_DMG=1 scripts/build_macos.sh        also a disk image, for a release
 #
-# Output: dist/<arch>/Melophile.app and dist/Melophile-<version>-<arch>.dmg
+# Output: dist/<arch>/Melophile.app, and with MELOPHILE_DMG=1 dist/Melophile-<version>-<arch>.dmg
+# A plain build makes only the app and never mounts anything. A disk image for a release is opt-in, because
+# hdiutil briefly mounts a temporary volume to fill it.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$HERE"
@@ -130,17 +133,20 @@ codesign --verify --deep --strict "$APP"
 QT_QPA_PLATFORM=offscreen "$APP/Contents/MacOS/Melophile" selftest >/dev/null
 codesign --verify --deep --strict "$APP" && echo "signature intact after a run"
 
-echo "==> Disk image"
-DMG="$DIST/Melophile-$VERSION-$ARCH.dmg"
-STAGE="$TMP/dmg"
-mkdir -p "$STAGE"
-cp -R "$APP" "$STAGE/"
-ln -s /Applications "$STAGE/Applications"
-rm -f "$DMG"
-for attempt in 1 2 3 4 5; do  # hdiutil sometimes reports "Resource busy"; it passes on a retry
-  hdiutil create -volname Melophile -srcfolder "$STAGE" -ov -format UDZO "$DMG" && break
-  [ "$attempt" = 5 ] && { echo "hdiutil failed 5 times" >&2; exit 1; }
-  sleep 10
-done
+if [ "${MELOPHILE_DMG:-0}" = 1 ]; then
+  echo "==> Disk image"
+  DMG="$DIST/Melophile-$VERSION-$ARCH.dmg"
+  STAGE="$TMP/dmg"
+  mkdir -p "$STAGE"
+  cp -R "$APP" "$STAGE/"
+  ln -s /Applications "$STAGE/Applications"
+  rm -f "$DMG"
+  for attempt in 1 2 3 4 5; do  # hdiutil sometimes reports "Resource busy"; it passes on a retry
+    hdiutil create -volname Melophile -srcfolder "$STAGE" -ov -format UDZO "$DMG" && break
+    [ "$attempt" = 5 ] && { echo "hdiutil failed 5 times" >&2; exit 1; }
+    sleep 10
+  done
+  du -sh "$DMG"
+fi
 rm -rf "$TMP"
-du -sh "$APP" "$DMG"
+du -sh "$APP"
