@@ -105,3 +105,16 @@ def test_suggested_keep_prefers_quality():
             {"id": 3, "format": "mp3", "bitrate": 128000, "size_bytes": 4}]
     assert suggested_keep(rows) == 2
     assert suggested_keep([r for r in rows if r["id"] != 2]) == 1
+
+
+def test_menu_bar_has_the_standard_menus(app, config):
+    win = MainWindow(config)
+    titles = [a.text() for a in win.menuBar().actions()]
+    assert titles == ["File", "Edit", "View", "Tools", "Window", "Help"]
+    for menu_action in win.menuBar().actions():
+        assert [a for a in menu_action.menu().actions() if not a.isSeparator()], menu_action.text()
+    view = {a.text(): a for a in win.menuBar().actions()[2].menu().actions()}
+    view["Duplicates"].trigger()
+    app.processEvents()
+    assert win.stack.currentWidget() is win.pages["Duplicates"]
+    win.close()
