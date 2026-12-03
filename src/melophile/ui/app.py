@@ -1,22 +1,45 @@
 """Melophile's window: a sidebar of pages, the page itself, and a task bar for work in progress."""
 from __future__ import annotations
 
+import subprocess
 import sys
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QIcon, QKeySequence
+from PySide6.QtGui import QAction, QIcon
 from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QListWidget, QMainWindow, QMessageBox,
                                QProgressBar, QPushButton, QStackedWidget, QVBoxLayout, QWidget)
 
 from .. import __version__, db, scan
 from ..config import Config
 from ..paths import ASSETS_DIR
-from . import style
+from . import menubar, style
 from .pages import ConvertPage, DuplicatesPage, LibraryPage, OrganizePage, SettingsPage, TagsPage, WelcomePage
 from .worker import Task
 
 APP_NAME = "Melophile"
 PAGES = (LibraryPage, DuplicatesPage, TagsPage, OrganizePage, ConvertPage, SettingsPage)
+HELP_HTML = """
+<h2>Melophile Help</h2>
+<p>Melophile tidies a music library. Nothing changes until you say so: tag changes can be undone, and files are
+only ever moved aside or to the Trash, never deleted outright.</p>
+<h3>Getting started</h3>
+<ul>
+<li>Add your music folder with <b>File ▸ Add Music Folder…</b> (⌘O), then <b>Tools ▸ Scan Library</b> (⌘R).</li>
+<li>Move between pages with the sidebar or <b>View</b> (⌘1 to ⌘6).</li>
+</ul>
+<h3>Pages</h3>
+<ul>
+<li><b>Library</b>: your music folders, the last scan and the formats in your library.</li>
+<li><b>Duplicates</b>: songs saved more than once. Keep the best copy and move the others aside or to the Trash.</li>
+<li><b>Tag Cleanup</b>: proposed fixes to artist and title spellings. Apply, reject or revert them.</li>
+<li><b>Organize</b>: plan moves into a tidy folder layout, then apply or undo them.</li>
+<li><b>Convert</b>: queue songs of one format and convert them to another.</li>
+<li><b>Settings</b>: where moved-aside files go, fingerprinting and matching.</li>
+</ul>
+<h3>Long tasks</h3>
+<p>Scans and other long tasks show their progress at the bottom of the window. Stop one with <b>Tools ▸ Stop</b>
+(⌘.). Everything finished so far is kept.</p>
+"""
 
 
 class MainWindow(QMainWindow):
@@ -95,15 +118,54 @@ class MainWindow(QMainWindow):
         h.addWidget(main, 1)
         self.setCentralWidget(root)
 
-        for i in range(len(PAGES)):
-            a = QAction(self)
-            a.setShortcut(QKeySequence(f"Ctrl+{i + 1}"))
-            a.triggered.connect(lambda _=False, i=i: self.nav.setCurrentRow(i))
-            self.addAction(a)
+        self._menus()
         if self.config.library_roots:
             self.show_page("Library")
         else:
             self.stack.setCurrentWidget(self.welcome)
+
+    # ---- menu bar
+    def _menus(self) -> None:
+        m = menubar.menus(self)
+        add = menubar.add
+
+        f = m["File"]
+        add(f, "Add Music Folder…", lambda: (self.show_page("Library"), self.pages["Library"].add_root()), "Ctrl+O")
+        add(f, "Move a Format to a Folder…", lambda: (self.show_page("Library"), self.pages["Library"].isolate()))
+        f.addSeparator()
+        add(f, "Show Quarantine Folder in Finder", self._show_quarantine)
+        menubar.finish_file(f, self)
+
+        menubar.edit_menu(m["Edit"])
+
+        v = m["View"]
+        for i, cls in enumerate(PAGES):
+            add(v, cls.title, lambda i=i: self.nav.setCurrentRow(i), f"Ctrl+{i + 1}")
+        v.addSeparator()
+        add(v, "Refresh", self.refresh_all, "Ctrl+Shift+R")
+        menubar.full_screen_item(v, self)
+
+        t = m["Tools"]
+        add(t, "Scan Library", lambda: (self.show_page("Library"), self.start_scan()), "Ctrl+R")
+        add(t, "Find Duplicates", lambda: (self.show_page("Duplicates"), self.pages["Duplicates"].find()))
+        add(t, "Find Tag Changes", lambda: (self.show_page("Tag Cleanup"), self.pages["Tag Cleanup"].find()))
+        add(t, "Plan Moves", lambda: (self.show_page("Organize"), self.pages["Organize"].plan()))
+        add(t, "Convert Queued Songs", lambda: (self.show_page("Convert"), self.pages["Convert"].run()))
+        t.addSeparator()
+        stop = add(t, "Stop", self.stop_task, "Ctrl+.")
+        t.aboutToShow.connect(lambda: stop.setEnabled(self.busy))
+        t.aboutToHide.connect(lambda: stop.setEnabled(True))
+        t.addSeparator()
+        add(t, "Settings…", lambda: self.show_page("Settings"), "Ctrl+,", QAction.MenuRole.PreferencesRole)
+
+        menubar.window_menu(m["Window"], self)
+        menubar.help_menu(m["Help"], self, APP_NAME, __version__, "Tidies a music library: duplicates, tags, "
+                          "folders and formats.", HELP_HTML)
+
+    def _show_quarantine(self) -> None:
+        folder = self.config.quarantine_dir
+        folder.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["open", str(folder)], check=False)
 
     # ---- navigation
     def _nav(self, i: int) -> None:
@@ -220,6 +282,7 @@ class MainWindow(QMainWindow):
 
 
 def run() -> int:
+    menubar.set_app_name(APP_NAME)
     app = QApplication.instance() or QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationDisplayName(APP_NAME)

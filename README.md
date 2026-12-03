@@ -31,6 +31,83 @@ Agentic AI has been used in the creation of this application.
   - Files the Music app manages itself are left alone, so it doesn't lose track of them.
 - **Convert.** Makes M4A (AAC) copies of MP3 or FLAC files, with their tags and album art.
 
+### Menus and keyboard shortcuts
+
+<details>
+<summary>What each menu holds, with its shortcuts (click to expand)</summary>
+
+On macOS, About, Settings and Quit sit in the app menu, as on every Mac app.
+
+**Melophile (app menu)**
+
+| Item | Shortcut |
+| --- | --- |
+| About Melophile | – |
+| Settings… | ⌘, |
+| Quit Melophile | ⌘Q |
+
+**File**
+
+| Item | Shortcut |
+| --- | --- |
+| Add Music Folder… | ⌘O |
+| Move a Format to a Folder… | – |
+| Show Quarantine Folder in Finder | – |
+| Close Window | ⌘W |
+
+**Edit**
+
+| Item | Shortcut |
+| --- | --- |
+| Undo | ⌘Z |
+| Redo | ⇧⌘Z |
+| Cut | ⌘X |
+| Copy | ⌘C |
+| Paste | ⌘V |
+| Delete | – |
+| Select All | ⌘A |
+
+**View**
+
+| Item | Shortcut |
+| --- | --- |
+| Library | ⌘1 |
+| Duplicates | ⌘2 |
+| Tag Cleanup | ⌘3 |
+| Organize | ⌘4 |
+| Convert | ⌘5 |
+| Settings | ⌘6 |
+| Refresh | ⇧⌘R |
+| Enter Full Screen | ⌃⌘F |
+
+**Tools**
+
+| Item | Shortcut |
+| --- | --- |
+| Scan Library | ⌘R |
+| Find Duplicates | – |
+| Find Tag Changes | – |
+| Plan Moves | – |
+| Convert Queued Songs | – |
+| Stop | ⌘. |
+
+**Window**
+
+| Item | Shortcut |
+| --- | --- |
+| Minimize | ⌘M |
+| Zoom | – |
+| Bring All to Front | – |
+| The app's window | – |
+
+**Help**
+
+| Item | Shortcut |
+| --- | --- |
+| Melophile Help | ⌘? |
+
+</details>
+
 ## Safe by design
 
 - **Nothing is deleted outright.** Duplicates go to a quarantine folder (inside a copy of their original
