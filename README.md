@@ -115,7 +115,11 @@ uv run melophile convert run
 ```bash
 scripts/build_macos.sh                       # this Mac's kind
 MELOPHILE_ARCH=x86_64 scripts/build_macos.sh  # an Intel build on Apple silicon (needs Rosetta)
+MELOPHILE_DMG=1 scripts/build_macos.sh        # also a disk image, for a release
 ```
+
+A plain build makes only `Melophile.app` and never mounts anything. The disk image is opt-in because `hdiutil`
+briefly mounts a temporary volume to fill it.
 
 The build does the following:
 
