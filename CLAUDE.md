@@ -11,5 +11,7 @@
    set `MELOPHILE_HOME`, and never move files to the real Trash or contact the Music app.
 
 ## Rules for changes
+- Keep each commit about this app only.
 - Never put personal information in this app: no names, usernames, email addresses, home-folder paths, machine names or personal file and folder names. That covers code, scripts, docs, tests, sample data, comments and build settings such as bundle identifiers. Building or running the app must never require personal information.
 - No Claude Code watermarks or attribution: no `Co-Authored-By: Claude` trailers or "Generated with Claude Code" lines in commits, pull requests, releases or files.
+- Keep plans for deferred or prospective work out of this folder.
